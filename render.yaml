@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: hola-mundo-devops
+    runtime: image
+    plan: free
+    region: oregon
+    image:
+      url: docker.io/leydi23/hola-mundo-devops:latest
+    healthCheckPath: /health
