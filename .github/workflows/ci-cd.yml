@@ -1,4 +1,4 @@
-name: CI/CD - Docker Hub y Render
+name: CI/CD - Docker Hub, GitHub Pages y Render
 
 on:
   push:
@@ -7,6 +7,12 @@ on:
 
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
 
 env:
   IMAGE_NAME: leydi23/hola-mundo-devops
@@ -46,8 +52,33 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  deploy-pages:
+    name: Desplegar en GitHub Pages
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Preparar artefacto estático
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: public
+
+      - name: Publicar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
   deploy-render:
-    name: Desplegar en Render
+    name: Desplegar en Render (opcional)
     runs-on: ubuntu-latest
     needs: build-and-push
     steps:
