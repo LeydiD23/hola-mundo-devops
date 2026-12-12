@@ -1,51 +1,50 @@
-# Hola Mundo DevOps
+﻿# Práctica Final DevOps CI/CD con GitHub
 
-Aplicación web mínima en Python + Flask para practicar el ciclo DevOps con Docker.
+Aplicación web "Hola Mundo" en Flask con prueba unitaria, Docker y pipeline CI/CD en GitHub Actions.
 
-Producción: <https://leydid23.github.io/hola-mundo-devops/>
+- **Repo:** https://github.com/LeydiD23/hola-mundo-devops
+- **Producción (Render):** _(pegar URL aquí tras el despliegue)_
+
+## Estructura
+- `app.py`: aplicación Flask (`/` y `/health`)
+- `test_app.py`: pruebas unitarias con pytest
+- `Dockerfile`: imagen Docker (gunicorn, soporta `$PORT`)
+- `.github/workflows/ci-cd.yml`: pipeline CI/CD
+- `render.yaml`: definición del servicio en Render
 
 ## Ejecutar localmente
-
 ```bash
 pip install -r requirements.txt
 python app.py
 ```
+Abrir: http://localhost:5000
 
-Abrir `http://localhost:5000`.
-
-## Construir y ejecutar con Docker
-
+## Ejecutar pruebas
 ```bash
-docker build -t hola-mundo-devops:1.1 .
-docker run -d --name hola-mundo -p 8091:5000 hola-mundo-devops:1.1
+pytest -q
 ```
 
-Abrir `http://localhost:8091` y verificar salud en `http://localhost:8091/health`.
-
-## Publicar en Docker Hub
-
+## Docker
 ```bash
-docker tag hola-mundo-devops:1.1 leydi23/hola-mundo-devops:1.1
-docker push leydi23/hola-mundo-devops:1.1
+docker build -t hola-mundo-devops .
+docker run -p 5000:5000 hola-mundo-devops
 ```
 
-Imagen pública: <https://hub.docker.com/r/leydi23/hola-mundo-devops>
+## CI/CD (GitHub Actions)
+El workflow se ejecuta en cada `push` a `main` y:
+1. Instala dependencias
+2. Ejecuta la prueba unitaria (`pytest`)
+3. Construye y sube la imagen a Docker Hub (`leydi23/hola-mundo-devops`)
+4. Dispara el despliegue en Render (Deploy Hook)
 
-## Pipeline CI/CD
+### Secrets requeridos en GitHub
+Configurar en `Settings > Secrets and variables > Actions`:
+- `DOCKERHUB_USERNAME`: usuario de Docker Hub
+- `DOCKERHUB_TOKEN`: token de acceso de Docker Hub
+- `RENDER_DEPLOY_HOOK_URL`: deploy hook del servicio en Render
 
-El workflow `.github/workflows/ci-cd.yml` se ejecuta al hacer push a `main` o de forma manual. Construye la imagen, la publica en Docker Hub con el tag `latest` y el SHA del commit, despliega la página estática en GitHub Pages y, opcionalmente, dispara el despliegue en Render.
-
-Configurar en GitHub los siguientes secretos:
-
-- `DOCKERHUB_USERNAME`: `leydi23` (obligatorio)
-- `DOCKERHUB_TOKEN`: token de acceso de Docker Hub (obligatorio)
-- `RENDER_API_KEY`: API key de Render (opcional)
-- `RENDER_SERVICE_ID`: ID del servicio web en Render (opcional)
-
-## Despliegue en GitHub Pages
-
-La página de producción se publica desde `public/index.html` mediante GitHub Actions. URL: <https://leydid23.github.io/hola-mundo-devops/>
-
-## Despliegue opcional en Render
-
-El archivo `render.yaml` define un servicio web basado en la imagen pública de Docker Hub y usa `/health` como ruta de verificación. La aplicación escucha en el puerto indicado por la variable `PORT`; en local usa `5000` por defecto. Para activarlo, agrega los secretos `RENDER_API_KEY` y `RENDER_SERVICE_ID` y ejecuta el workflow.
+## Despliegue en Render
+1. Crear un **Web Service** en Render desde la imagen de Docker Hub: `docker.io/leydi23/hola-mundo-devops:latest` (o usar `render.yaml`).
+2. Puerto/health: usa `$PORT` y `GET /health` (ya configurado).
+3. Copiar el **Deploy Hook** y guardarlo como secret `RENDER_DEPLOY_HOOK_URL` en GitHub.
+4. Hacer push a `main` para que el pipeline despliegue automáticamente.
